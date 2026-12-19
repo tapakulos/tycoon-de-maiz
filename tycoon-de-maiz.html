@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tycoon de Maíz ∑ↈ∞</title>
+<style>
+  :root {
+    --bg: #0a1017;
+    --panel: #131c28;
+    --panel2: #1a2636;
+    --line: #2c3e56;
+    --txt: #f3f7ff;
+    --muted: #9cb0cc;
+    --acc: #ffd13b;
+    --green: #45e095;
+    --bad: #ff5e78;
+    --cyan: #57d6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(255, 209, 59, 0.12), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(69, 224, 149, 0.1), transparent 45%),
+      var(--bg);
+    color: var(--txt);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
+  .top {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; font-weight: 700; font-size: 0.88rem;
+  }
+  .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  }
+  .field {
+    position: relative;
+    height: 210px;
+    margin-top: 12px;
+    border-radius: 14px;
+    border: 1px solid #35523f;
+    background:
+      linear-gradient(180deg, rgba(22, 48, 36, 0.72), rgba(11, 20, 17, 0.95)),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 42px);
+    overflow: hidden;
+  }
+  .field-badge {
+    position: absolute; left: 10px; top: 8px; font-size: 0.78rem; color: #b7e4c7;
+    background: rgba(0,0,0,0.35); padding: 3px 8px; border-radius: 999px; pointer-events: none;
+  }
+  .corn-drop {
+    position: absolute;
+    background: rgba(255, 209, 59, 0.16);
+    border: 1px solid var(--acc);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    user-select: none;
+    transform: translate(-50%, -50%) scale(1);
+    transition: transform 0.12s ease, background 0.12s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .corn-drop:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(255, 209, 59, 0.34); }
+  .corn-drop:active { transform: translate(-50%, -50%) scale(0.85); }
+  .pop {
+    position: absolute; pointer-events: none; font-weight: 800; font-size: 0.85rem;
+    color: var(--acc); text-shadow: 0 2px 6px #000; transform: translate(-50%, -50%);
+    animation: floatUp 0.65s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -120%); }
+  }
+  .stats-strip {
+    display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px;
+    font-size: 0.84rem; color: var(--muted);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button {
+    background: var(--panel2); color: var(--txt); border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 13px; font-weight: 700; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--acc); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .gold { background: #3b300d; border-color: var(--acc); color: var(--acc); }
+  .green { background: #123628; border-color: var(--green); color: #9cf5c9; }
+  .danger { background: #3a1622; border-color: var(--bad); color: #ff9eb0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tab.active { background: var(--acc); color: #191303; border-color: var(--acc); }
+  .list { display: grid; gap: 8px; max-height: 460px; overflow: auto; }
+  .item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  small { color: var(--muted); }
+  .toast {
+    position: fixed; right: 16px; bottom: 16px; background: #142234; color: var(--txt);
+    border: 1px solid var(--acc); border-radius: 10px; padding: 10px 14px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Modos Patata */
+  body.patata-mid { background: var(--bg); }
+  body.patata-mid .top, body.patata-mid .corn-drop { box-shadow: none; }
+  body.patata-ultra *, body.patata-super * { transition: none !important; animation: none !important; box-shadow: none !important; }
+  body.patata-ultra { background: #080b10; }
+  body.patata-super { background: #000; }
+  body.patata-super .card, body.patata-super .top, body.patata-super .item, body.patata-super .field, body.patata-super .corn-drop {
+    border-radius: 0; background: #090909; border-color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 style="margin:0;font-size:1.3rem;">🌽 Tycoon de Maíz <span style="color:var(--acc);">∑ · ↈ · ∞</span></h1>
+      <small>Economía balanceada · Clic en cada 🌽 o <b>E</b> · 1 giro de Ruleta por Renacimiento</small>
+    </div>
+    <div class="hud">
+      <div class="pill">💵 $<span id="hudMoney">0</span></div>
+      <div class="pill">🌽 Maíz: <span id="hudCorn">0</span></div>
+      <div class="pill">🧲 Sueltos: <span id="hudDrops">0</span></div>
+      <div class="pill">🌱 Mini-Maíz: <span id="hudMini">0</span></div>
+      <div class="pill">♻️ Renacimientos: <span id="hudRebirths">0</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 style="margin-top:0;">Parcela ∑ↈ∞</h2>
+      <div class="row">
+        <button class="gold" id="btnPlant">🌱 Plantar Maíz</button>
+        <button class="green" id="btnCollect">🧲 Recoger todo (E)</button>
+        <button id="btnSell">💰 Vender Todo</button>
+        <button id="btnTurbo">⚡ Turbo 1.5x</button>
+        <button class="danger" id="btnRebirth">♻️ Renacer</button>
+      </div>
+      <div class="field" id="fieldDrops">
+        <div class="field-badge" id="fieldStatus">Combo: x1.00 · Venta base: $5/🌽</div>
+      </div>
+      <div class="stats-strip">
+        <span id="statMult">Mult. venta: 1.00x</span>
+        <span id="statRebirthBonus">Bono renacer: +0%</span>
+        <span id="statSilo">Silo: 0/120</span>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button data-patata="off" class="tab">Normal</button>
+        <button data-patata="mid" class="tab">Medio Patata</button>
+        <button data-patata="ultra" class="tab">Ultra Patata</button>
+        <button data-patata="super" class="tab">Súper Ultra Patata</button>
+      </div>
+      <div class="row">
+        <button id="btnSave">💾 Guardar</button>
+        <button id="btnReset" class="danger">🗑️ Borrar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="upgrades">Mejoras (10)</button>
+        <button class="tab" data-tab="roulettes">Ruletas</button>
+        <button class="tab" data-tab="log">Historial</button>
+      </div>
+      <div class="list" id="panelList"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = "tycoon_de_maiz_save_v4";
+const MAX_DROPS = 32;
+
+const UPGRADES = [
+  { id: "hoe", name: "Azada Maicera", desc: "+2 maíz base por siembra", base: 25, scale: 1.42 },
+  { id: "watering", name: "Riego ∑", desc: "+15% cantidad de maíces", base: 65, scale: 1.48 },
+  { id: "stand", name: "Puesto de Venta", desc: "+10% valor de venta", base: 90, scale: 1.52 },
+  { id: "scarecrow", name: "Espantapájaros", desc: "+0.05x combo por clic rápido", base: 140, scale: 1.55 },
+  { id: "fertilizer", name: "Abono ∑", desc: "+18% producción al plantar", base: 190, scale: 1.56 },
+  { id: "millTurbo", name: "Molino ↈ", desc: "+18% valor de venta", base: 360, scale: 1.62 },
+  { id: "silo", name: "Silo Reforzado", desc: "+120 capacidad de maíz", base: 480, scale: 1.58 },
+  { id: "autoHarvest", name: "Cosecha Auto ∞", desc: "Suelta maíz automático cada 2s", base: 720, scale: 1.68 },
+  { id: "magnet", name: "Imán de Maíz", desc: "Atrae y suma +10% extra al recoger", base: 1150, scale: 1.72 },
+  { id: "seedVault", name: "Bóveda de Semillas", desc: "Conserva +8% dinero al renacer", base: 1850, scale: 1.78 }
+];
+
+function defaultState() {
+  return {
+    money: 0,
+    corn: 0,
+    miniCorn: 0,
+    rebirths: 0,
+    arepaMini: 0,
+    goldTurboUntil: 0,
+    turboCdUntil: 0,
+    mainRouletteRebirthUsed: false,
+    patata: "off",
+    drops: [],
+    log: ["Parcela iniciada con economía balanceada."],
+    upgrades: {
+      hoe: 0, watering: 0, stand: 0, scarecrow: 0, fertilizer: 0,
+      millTurbo: 0, silo: 0, autoHarvest: 0, magnet: 0, seedVault: 0
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const def = defaultState();
+    return {
+      ...def,
+      ...parsed,
+      drops: Array.isArray(parsed.drops) ? parsed.drops.slice(0, MAX_DROPS) : [],
+      log: Array.isArray(parsed.log) ? parsed.log.slice(0, 20) : def.log,
+      upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) }
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+let state = loadState();
+let activeTab = "upgrades";
+let combo = 1;
+let comboTimer = null;
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 1900);
+}
+
+function pushLog(msg) {
+  state.log.unshift(msg);
+  state.log = state.log.slice(0, 20);
+}
+
+function getSiloCap() {
+  return 120 + state.upgrades.silo * 120;
+}
+
+function getRebirthBonus() {
+  return state.rebirths * 0.12 + state.miniCorn * 0.04;
+}
+
+function getMultipliers() {
+  const stand = 1 + state.upgrades.stand * 0.10;
+  const mill = 1 + state.upgrades.millTurbo * 0.18;
+  const rebirth = 1 + getRebirthBonus();
+  const turbo = Date.now() < state.goldTurboUntil ? 1.5 : 1;
+  return stand * mill * rebirth * turbo;
+}
+
+function spawnPop(x, y, text) {
+  if (state.patata === "ultra" || state.patata === "super") return;
+  const field = document.getElementById("fieldDrops");
+  const el = document.createElement("div");
+  el.className = "pop";
+  el.style.left = x + "%";
+  el.style.top = y + "%";
+  el.textContent = text;
+  field.appendChild(el);
+  setTimeout(() => el.remove(), 650);
+}
+
+function bumpCombo() {
+  const maxCombo = 1.5 + state.upgrades.scarecrow * 0.05;
+  combo = Math.min(maxCombo, +(combo + 0.05).toFixed(2));
+  clearTimeout(comboTimer);
+  comboTimer = setTimeout(() => { combo = 1; renderFieldBadge(); }, 1800);
+}
+
+function addCornClamped(amt) {
+  const cap = getSiloCap();
+  const space = Math.max(0, cap - state.corn);
+  const added = Math.min(space, amt);
+  state.corn += added;
+  return added;
+}
+
+function spawnCornDrops(amount) {
+  const count = Math.min(5, Math.max(1, Math.ceil(amount / 3)));
+  const perDrop = Math.max(1, Math.ceil(amount / count));
+  for (let i = 0; i < count; i++) {
+    if (state.drops.length >= MAX_DROPS) {
+      addCornClamped(state.drops.shift().amt);
+    }
+    state.drops.push({
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      amt: perDrop,
+      x: 12 + Math.random() * 78,
+      y: 24 + Math.random() * 62
+    });
+  }
+}
+
+function plantCorn() {
+  const prodMult = (1 + state.upgrades.watering * 0.15) * (1 + state.upgrades.fertilizer * 0.18);
+  const gain = Math.max(1, Math.round((2 + state.upgrades.hoe * 2) * prodMult));
+  spawnCornDrops(gain);
+  render();
+}
+
+function collectAllDrops() {
+  if (!state.drops.length) return toast("No hay maíces sueltos.");
+  const raw = state.drops.reduce((acc, d) => acc + d.amt, 0);
+  const bonus = Math.round(raw * (state.upgrades.magnet * 0.1) * combo);
+  const added = addCornClamped(raw + bonus);
+  state.drops = [];
+  bumpCombo();
+  toast(added < raw + bonus ? `🧲 Silo lleno: +${added} 🌽` : `🧲 Agarraste +${added} 🌽`);
+  save();
+  render();
+}
+
+function sellCorn() {
+  if (state.corn <= 0) return toast("No tienes maíz para vender.");
+  const earned = Math.round(state.corn * 5 * getMultipliers());
+  state.money += earned;
+  state.corn = 0;
+  pushLog(`Venta: +$${earned.toLocaleString()}`);
+  toast(`💰 Vendiste por $${earned.toLocaleString()}`);
+  save();
+  render();
+}
+
+function useTurbo() {
+  const now = Date.now();
+  if (now < state.turboCdUntil) {
+    return toast(`⏳ Turbo en ${Math.ceil((state.turboCdUntil - now) / 1000)}s`);
+  }
+  state.goldTurboUntil = now + 12000;
+  state.turboCdUntil = now + 35000;
+  toast("⚡ ¡Turbo 1.5x activo por 12s!");
+  render();
+}
+
+function doRebirth(isFinal = false) {
+  const req = Math.round(2500 * Math.pow(2.25, state.rebirths));
+  if (state.money < req) return toast(`Necesitas $${req.toLocaleString()} para renacer.`);
+  const keep = Math.min(0.48, state.upgrades.seedVault * 0.08);
+  state.money = Math.floor(state.money * keep);
+  state.corn = 0;
+  state.drops = [];
+  state.rebirths += 1;
+  if (isFinal || state.rebirths >= 12) state.arepaMini = Math.max(state.arepaMini, 1);
+  state.mainRouletteRebirthUsed = false;
+  pushLog(`Renacimiento #${state.rebirths} · Ruleta lista`);
+  toast(`♻️ Renacimiento #${state.rebirths} · ¡Ruleta lista!`);
+  save();
+  render();
+}
+
+function upgradeCost(u) {
+  return Math.round(u.base * Math.pow(u.scale, state.upgrades[u.id]));
+}
+
+function applyPatata() {
+  document.body.classList.remove("patata-mid", "patata-ultra", "patata-super");
+  if (state.patata === "mid") document.body.classList.add("patata-mid");
+  if (state.patata === "ultra") document.body.classList.add("patata-ultra");
+  if (state.patata === "super") document.body.classList.add("patata-super");
+  document.querySelectorAll("[data-patata]").forEach(b => {
+    b.classList.toggle("active", b.dataset.patata === state.patata);
+  });
+}
+
+function renderFieldBadge() {
+  const turboTxt = Date.now() < state.goldTurboUntil ? " · ⚡ TURBO 1.5x" : "";
+  document.getElementById("fieldStatus").textContent = `Combo: x${combo.toFixed(2)} · Venta base: $5/🌽${turboTxt}`;
+}
+
+function renderDrops() {
+  const box = document.getElementById("fieldDrops");
+  const badge = `<div class="field-badge" id="fieldStatus"></div>`;
+  if (!state.drops.length) {
+    box.innerHTML = badge + `<div style="padding:42px 14px;color:#b7e4c7;font-size:0.9rem;text-align:center;">Planta maíz y haz clic en los 🌽 para agarrarlos.</div>`;
+    renderFieldBadge();
+    return;
+  }
+  box.innerHTML = badge + state.drops.map(d =>
+    `<button type="button" class="corn-drop" data-drop="${d.id}" style="left:${d.x}%;top:${d.y}%;">🌽 +${d.amt}</button>`
+  ).join("");
+  renderFieldBadge();
+}
+
+function renderTab() {
+  const list = document.getElementById("panelList");
+  if (activeTab === "upgrades") {
+    list.innerHTML = UPGRADES.map(u => {
+      const lvl = state.upgrades[u.id];
+      const cost = upgradeCost(u);
+      return `<div class="item">
+        <div><strong>${u.name}</strong> <small>(Nv.${lvl})</small><br><small>${u.desc}</small></div>
+        <button data-buy="${u.id}" ${state.money < cost ? "disabled" : ""}>$${cost.toLocaleString()}</button>
+      </div>`;
+    }).join("");
+  } else if (activeTab === "roulettes") {
+    list.innerHTML = `
+      <div class="item">
+        <div>
+          <strong>Ruleta Principal</strong><br>
+          <small>${state.mainRouletteRebirthUsed ? "Bloqueada · Haz otro Renacimiento para recargar" : "Lista (1 giro por Renacimiento) · Dinero moderado o Mini-Maíz"}</small>
+        </div>
+        <button data-action="spinMain" ${state.mainRouletteRebirthUsed ? "disabled" : ""}>${state.mainRouletteRebirthUsed ? "Usada" : "Girar"}</button>
+      </div>
+    `;
+  } else {
+    list.innerHTML = state.log.map(l => `<div class="item"><small>${l}</small></div>`).join("");
+  }
+}
+
+function render() {
+  document.getElementById("hudMoney").textContent = Math.floor(state.money).toLocaleString();
+  document.getElementById("hudCorn").textContent = state.corn.toLocaleString();
+  document.getElementById("hudDrops").textContent = state.drops.length;
+  document.getElementById("hudMini").textContent = state.miniCorn.toLocaleString();
+  document.getElementById("hudRebirths").textContent = state.rebirths;
+
+  const req = Math.round(2500 * Math.pow(2.25, state.rebirths));
+  const btnR = document.getElementById("btnRebirth");
+  btnR.textContent = `♻️ Renacer ($${req.toLocaleString()})`;
+  btnR.disabled = state.money < req;
+
+  const now = Date.now();
+  const btnT = document.getElementById("btnTurbo");
+  btnT.textContent = now < state.turboCdUntil ? `⏳ Turbo (${Math.ceil((state.turboCdUntil - now) / 1000)}s)` : "⚡ Turbo 1.5x";
+  btnT.disabled = now < state.turboCdUntil;
+
+  document.getElementById("statMult").textContent = `Mult. venta: ${getMultipliers().toFixed(2)}x`;
+  document.getElementById("statRebirthBonus").textContent = `Bono renacer: +${Math.round(getRebirthBonus() * 100)}%`;
+  document.getElementById("statSilo").textContent = `Silo: ${state.corn}/${getSiloCap()}`;
+
+  applyPatata();
+  renderDrops();
+  renderTab();
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+document.getElementById("btnPlant").addEventListener("click", plantCorn);
+document.getElementById("btnCollect").addEventListener("click", collectAllDrops);
+document.getElementById("btnSell").addEventListener("click", sellCorn);
+document.getElementById("btnTurbo").addEventListener("click", useTurbo);
+document.getElementById("btnRebirth").addEventListener("click", () => doRebirth(false));
+document.getElementById("btnSave").addEventListener("click", () => { save(); toast("💾 Guardado"); });
+document.getElementById("btnReset").addEventListener("click", () => {
+  localStorage.removeItem(KEY);
+  state = defaultState();
+  combo = 1;
+  render();
+  toast("🗑️ Partida borrada");
+});
+
+document.getElementById("fieldDrops").addEventListener("click", e => {
+  const btn = e.target.closest("[data-drop]");
+  if (!btn) return;
+  const idx = state.drops.findIndex(d => d.id === btn.dataset.drop);
+  if (idx === -1) return;
+  const [picked] = state.drops.splice(idx, 1);
+  const gained = Math.round(picked.amt * combo);
+  const added = addCornClamped(gained);
+  spawnPop(picked.x, picked.y, `+${added} 🌽`);
+  bumpCombo();
+  save();
+  render();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "e") collectAllDrops();
+});
+
+document.querySelectorAll("[data-patata]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.patata = btn.dataset.patata;
+    save(); render(); toast(`🥔 ${btn.textContent}`);
+  });
+});
+
+document.querySelectorAll(".tab[data-tab]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+    renderTab();
+  });
+});
+
+document.getElementById("panelList").addEventListener("click", e => {
+  const buy = e.target.closest("[data-buy]");
+  if (buy) {
+    const u = UPGRADES.find(x => x.id === buy.dataset.buy);
+    const cost = upgradeCost(u);
+    if (state.money >= cost) {
+      state.money -= cost;
+      state.upgrades[u.id] += 1;
+      save(); render();
+    }
+    return;
+  }
+  const actBtn = e.target.closest("[data-action]");
+  if (actBtn && actBtn.dataset.action === "spinMain") {
+    if (state.mainRouletteRebirthUsed) return toast("⏳ Ya usaste la ruleta en este Renacimiento.");
+    state.mainRouletteRebirthUsed = true;
+    if (Math.random() < 0.25) {
+      state.miniCorn += 1;
+      pushLog("Ruleta: +1 Mini-Maíz");
+      toast("🌽 ¡Ganaste un Mini-Maíz!");
+    } else {
+      const prize = Math.round(450 * getMultipliers());
+      state.money += prize;
+      pushLog(`Ruleta: +$${prize.toLocaleString()}`);
+      toast("🎰 Ganaste $" + prize.toLocaleString());
+    }
+    save(); render();
+  }
+});
+
+let autoTick = 0;
+setInterval(() => {
+  autoTick += 1;
+  if (state.upgrades.autoHarvest > 0 && autoTick % 2 === 0) {
+    spawnCornDrops(state.upgrades.autoHarvest * 2);
+  }
+  save();
+  render();
+}, 1000);
+
+render();
+</script>
+</body>
+</html>
